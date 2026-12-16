@@ -1,47 +1,60 @@
 [submodule "modules/waf"]
 	path = modules/waf
-	url = https://github.com/ArduPilot/waf.git
+	url = git@github.com:aibook008/waf.git
+	branch = m9_dev
 [submodule "modules/gbenchmark"]
 	path = modules/gbenchmark
-	url = https://github.com/google/benchmark.git
+	url = git@github.com:aibook008/gbenchmark.git
+	branch = m9_dev
 [submodule "modules/mavlink"]
 	path = modules/mavlink
-	url = https://github.com/ArduPilot/mavlink
+	url = git@github.com:aibook008/mavlink.git
+	branch = m9_dev
 [submodule "gtest"]
 	path = modules/gtest
-	url = https://github.com/ArduPilot/googletest
+	url = git@github.com:aibook008/googletest.git
+	branch = m9_dev
 [submodule "modules/ChibiOS"]
 	path = modules/ChibiOS
-	url = https://github.com/ArduPilot/ChibiOS.git
+	url = git@github.com:aibook008/ChibiOS.git
+	branch = m9_dev
 [submodule "modules/gsoap"]
 	path = modules/gsoap
-	url = https://github.com/ArduPilot/gsoap
+	url = git@github.com:aibook008/gsoap.git
+	branch = m9_dev
 [submodule "modules/DroneCAN/DSDL"]
 	path = modules/DroneCAN/DSDL
-	url = https://github.com/DroneCAN/DSDL.git
+	url = git@github.com:aibook008/DSDL.git
+	branch = m9_dev
 [submodule "modules/CrashDebug"]
 	path = modules/CrashDebug
-	url = https://github.com/ardupilot/CrashDebug
+	url = git@github.com:aibook008/CrashDebug.git
+	branch = m9_dev
 [submodule "modules/DroneCAN/pydronecan"]
 	path = modules/DroneCAN/pydronecan
-	url = https://github.com/DroneCAN/pydronecan
+	url = git@github.com:aibook008/pydronecan.git
+	branch = m9_dev
 [submodule "modules/DroneCAN/dronecan_dsdlc"]
 	path = modules/DroneCAN/dronecan_dsdlc
-	url = https://github.com/DroneCAN/dronecan_dsdlc
+	url = git@github.com:aibook008/dronecan_dsdlc.git
+	branch = m9_dev
 [submodule "modules/DroneCAN/libcanard"]
 	path = modules/DroneCAN/libcanard
-	url = https://github.com/DroneCAN/libcanard
+	url = git@github.com:aibook008/libcanard.git
+	branch = m9_dev
 [submodule "modules/Micro-XRCE-DDS-Client"]
 	path = modules/Micro-XRCE-DDS-Client
-	url = https://github.com/ardupilot/Micro-XRCE-DDS-Client.git
-	branch = master
+	url = git@github.com:aibook008/Micro-XRCE-DDS-Client.git
+	branch = m9_dev
 [submodule "modules/Micro-CDR"]
 	path = modules/Micro-CDR
-	url = https://github.com/ardupilot/Micro-CDR.git
-	branch = master
+	url = git@github.com:aibook008/Micro-CDR.git
+	branch = m9_dev
 [submodule "modules/lwip"]
 	path = modules/lwip
-	url = https://github.com/ArduPilot/lwip.git
+	url = git@github.com:aibook008/lwip.git
+	branch = m9_dev
 [submodule "modules/littlefs"]
 	path = modules/littlefs
-	url = https://github.com/ArduPilot/littlefs.git
+	url = git@github.com:aibook008/littlefs.git
+	branch = m9_dev
