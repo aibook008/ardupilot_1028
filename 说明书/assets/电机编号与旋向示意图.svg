@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900" viewBox="0 0 1200 900">
+  <defs>
+    <marker id="head" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#253044"/></marker>
+    <marker id="cw-head" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto"><path d="M0 0L12 6L0 12Z" fill="#df641f"/></marker>
+    <marker id="ccw-head" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto"><path d="M0 0L12 6L0 12Z" fill="#2878b5"/></marker>
+    <style>text{font-family:Arial,"PingFang SC",sans-serif;fill:#253044}.axis{stroke:#253044;stroke-width:3}.arm{stroke:#8792a2;stroke-width:2}.cw{fill:#fff;stroke:#df641f;stroke-width:6}.ccw{fill:#fff;stroke:#2878b5;stroke-width:6}.rot{fill:none;stroke-width:4;stroke-linecap:round}.cw-arrow{stroke:#df641f;marker-end:url(#cw-head)}.ccw-arrow{stroke:#2878b5;marker-end:url(#ccw-head)}.label{font-size:20px;font-weight:700}.coord{font-size:15px;fill:#5d6878}.note{font-size:17px}</style>
+  </defs>
+  <rect width="1200" height="900" fill="white"/><text x="600" y="45" text-anchor="middle" font-size="30" font-weight="700">8 电机 VTOL 编号、旋向与 FRD 坐标</text>
+  <line class="axis" x1="600" y1="790" x2="600" y2="95" marker-end="url(#head)"/><line class="axis" x1="90" y1="450" x2="1110" y2="450" marker-end="url(#head)"/>
+  <text x="620" y="105" font-size="20">机头 +X</text><text x="620" y="785" font-size="20">机尾 −X</text><text x="90" y="435" font-size="20">左 −Y</text><text x="1040" y="435" font-size="20">右 +Y</text>
+  <circle cx="600" cy="450" r="8" fill="#253044"/><text x="615" y="472" class="note">CG (0,0,0)</text>
+  <g class="arm"><line x1="600" y1="450" x2="140" y2="290"/><line x1="600" y1="450" x2="1060" y2="290"/><line x1="600" y1="450" x2="140" y2="610"/><line x1="600" y1="450" x2="1060" y2="610"/><line x1="600" y1="450" x2="400" y2="138"/><line x1="600" y1="450" x2="800" y2="138"/><line x1="600" y1="450" x2="400" y2="762"/><line x1="600" y1="450" x2="800" y2="762"/></g>
+  <g text-anchor="middle"><circle class="ccw" cx="140" cy="290" r="55"/><text class="label" x="140" y="286">M1 · CCW</text><text class="coord" x="140" y="312">(400, −920, 0)</text><circle class="cw" cx="1060" cy="290" r="55"/><text class="label" x="1060" y="286">M2 · CW</text><text class="coord" x="1060" y="312">(400, 920, 0)</text><circle class="ccw" cx="1060" cy="610" r="55"/><text class="label" x="1060" y="606">M3 · CCW</text><text class="coord" x="1060" y="632">(−400, 920, 0)</text><circle class="cw" cx="140" cy="610" r="55"/><text class="label" x="140" y="606">M4 · CW</text><text class="coord" x="140" y="632">(−400, −920, 0)</text></g>
+  <g text-anchor="middle"><circle class="cw" cx="400" cy="138" r="42"/><text class="label" x="400" y="134">M5 · CW</text><text class="coord" x="400" y="157">(780, −400, 0)</text><circle class="ccw" cx="800" cy="138" r="42"/><text class="label" x="800" y="134">M6 · CCW</text><text class="coord" x="800" y="157">(780, 400, 0)</text><circle class="cw" cx="800" cy="762" r="42"/><text class="label" x="800" y="758">M7 · CW</text><text class="coord" x="800" y="781">(−780, 400, 0)</text><circle class="ccw" cx="400" cy="762" r="42"/><text class="label" x="400" y="758">M8 · CCW</text><text class="coord" x="400" y="781">(−780, −400, 0)</text></g>
+  <!-- Rotation arrows lie on each motor circle; viewed from above. -->
+  <g>
+    <path class="rot ccw-arrow" d="M140 235 A55 55 0 0 0 140 345 A55 55 0 0 0 140 235"/>
+    <path class="rot cw-arrow" d="M1060 235 A55 55 0 0 1 1060 345 A55 55 0 0 1 1060 235"/>
+    <path class="rot ccw-arrow" d="M1060 555 A55 55 0 0 0 1060 665 A55 55 0 0 0 1060 555"/>
+    <path class="rot cw-arrow" d="M140 555 A55 55 0 0 1 140 665 A55 55 0 0 1 140 555"/>
+    <path class="rot cw-arrow" d="M400 96 A42 42 0 0 1 400 180 A42 42 0 0 1 400 96"/>
+    <path class="rot ccw-arrow" d="M800 96 A42 42 0 0 0 800 180 A42 42 0 0 0 800 96"/>
+    <path class="rot cw-arrow" d="M800 720 A42 42 0 0 1 800 804 A42 42 0 0 1 800 720"/>
+    <path class="rot ccw-arrow" d="M400 720 A42 42 0 0 0 400 804 A42 42 0 0 0 400 720"/>
+  </g>
+  <text x="600" y="850" text-anchor="middle" class="note">坐标顺序固定为 (X, Y, Z) mm；俯视图横轴为 Y、纵轴为 X；当前 Z=0</text>
+</svg>

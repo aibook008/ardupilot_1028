@@ -14,6 +14,8 @@
 /Tools/autotest/jsbsim_fgout_0.xml
 /Tools/autotest/jsbsim_start_0.xml
 /Tools/autotest/rover-ch7_mission.txt
+/docs/test_data/*
+/m9_docs/validation
 /tmp/*
 # Exclude all bins but allow font bins and bootloaders
 *.bin

@@ -1,0 +1,65 @@
+{
+  "date": "2026-11-22",
+  "copies": [
+    {
+      "source": "说明书/assets/tilt_field_list.png",
+      "copy": "m9_docs/assets/tilt_field_list.png",
+      "sha256": "3d795d37e63132d88f0fc4a35b841b96fbcbdd5cb297a618cee4c37013d232ff"
+    },
+    {
+      "source": "说明书/assets/tilt_values.png",
+      "copy": "m9_docs/assets/tilt_values.png",
+      "sha256": "97e6f67749a407dd8dc2326c35a7f79d732eb93b7fd3d781d20774c36018ee69"
+    },
+    {
+      "source": "说明书/assets/wing_field_list.png",
+      "copy": "m9_docs/assets/wing_field_list.png",
+      "sha256": "6d819bbb6cd7935f5e152fca322dc1bf73e8fcd244146bbee31c9119377a683c"
+    },
+    {
+      "source": "说明书/assets/wing_values_01.png",
+      "copy": "m9_docs/assets/wing_values_01.png",
+      "sha256": "c0cc4a9a98371ceb5503f3e73834117d80204aa28a7f2cc27317e90c0d3f3120"
+    },
+    {
+      "source": "说明书/assets/wing_values_02.png",
+      "copy": "m9_docs/assets/wing_values_02.png",
+      "sha256": "e560325fd320d83862ea8d740371de8aadb5b7df4f651439a24cef5536e87b10"
+    },
+    {
+      "source": "说明书/assets/电机编号与旋向示意图.svg",
+      "copy": "m9_docs/assets/电机编号与旋向示意图.svg",
+      "sha256": "89edf9b69928de8c73f34c811f32b9036530180ed84b207d962eacdac65cf25d"
+    },
+    {
+      "source": "参数/01_ZeroOneM9_自定义机架矩阵示例.parm",
+      "copy": "m9_docs/parameters/01_ZeroOneM9_自定义机架矩阵示例.parm",
+      "sha256": "ba1f410f05d4eeb8e253546c7f9011e73e282b000901806faa3f3304492c1660"
+    },
+    {
+      "source": "参数/02_ZeroOneM9_翼面单舵机RC1示例.parm",
+      "copy": "m9_docs/parameters/02_ZeroOneM9_翼面单舵机RC1示例.parm",
+      "sha256": "83bba89f463e7329a4bbe028db52c1edf58eedb391306984ac78d68d9416033f"
+    },
+    {
+      "source": "参数/03_ZeroOneM9_倾转控制盒RC1空载全正向示例.parm",
+      "copy": "m9_docs/parameters/03_ZeroOneM9_倾转控制盒RC1空载全正向示例.parm",
+      "sha256": "270daca9524040d27c4e21baf19a522abb6668c1b9bc769ddb3ee19ffd78f350"
+    },
+    {
+      "source": "参数/04_ZeroOneM9_倾转Plane自动全正向示例.parm",
+      "copy": "m9_docs/parameters/04_ZeroOneM9_倾转Plane自动全正向示例.parm",
+      "sha256": "cce11862550c3a8b6f6f329176ab5e9ead17490a63207aab4b39d86dd8e76b99"
+    },
+    {
+      "source": "参数/ArduPlane.apm.pdef.xml",
+      "copy": "m9_docs/parameters/ArduPlane.apm.pdef.xml",
+      "sha256": "6110c91e16582f0cd253336345d373fd80f861ca3fdf80acad08dbc8aa5eb0fa"
+    },
+    {
+      "source": "说明书/ZeroOneM9飞控 控制与参数说明.pdf",
+      "copy": "m9_docs/reference/ZeroOneM9飞控 控制与参数说明.pdf",
+      "sha256": "f30333e77174abf21e809ec4ee86d11931d2409d2b64d4f028e624f4a428160e"
+    }
+  ]
+}
