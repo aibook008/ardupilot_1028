@@ -1,0 +1,16 @@
+# SITL investigation reference only, 2026-12-08.
+# Load after quadplane-df200.parm; keep the same DF200 model and other gains.
+# Tested with DF200_transition_reference_100m.txt at Canberra, heading 353 deg.
+# Forward transition still loses ~8.5 m; back-transition climbs to ~208 m.
+# Historical 500000 saturates to 32767; controller clamps to 30000 ms.
+# Not a validated real-aircraft or low-altitude configuration.
+# Freeze the earlier comparison after the main defaults move to 175 km/h.
+Q_TRAN_PIT_MAX 0
+Q_TRANSITION_MS 30000
+Q_TILT_RATE_UP 5
+Q_TILT_RATE_DN 5
+AIRSPEED_CRUISE 60
+AIRSPEED_MIN 55
+AIRSPEED_MAX 80
+TECS_TIME_CONST 5
+TECS_PTCH_DAMP 0.3

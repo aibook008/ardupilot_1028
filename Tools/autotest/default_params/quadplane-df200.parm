@@ -1,0 +1,247 @@
+# DF-200: inner 4 tilting (40in) + outer 4 fixed vertical (60in)
+# Geometry/aero: docs/数据库_v2.xlsx ; power: docs/电机电池.docx (整机 350kg)
+# SITL: SIM_Frame df200_motors + Tools/autotest/models/df200.json
+# Mixer: ZeroOneM9 position-generated geometry in scripts/df200_motor_matrix.lua.
+# Q_FRAME_CLASS=15 uses the static position-generated mixer with the same
+# coordinates and rotation directions as the SIM frame and df200.json.
+# Mixer factors are static position-generated values; no runtime airspeed fade.
+# Docs: docs/vtol_df200.md
+#
+# IMPORTANT: use -f quadplane-df200 (json is bound in vehicleinfo.py model=).
+#   ./Tools/autotest/sim_vehicle.py -v ArduPlane -f quadplane-df200 -w --no-mavproxy
+# Do NOT append :path.json on -f or df200.parm will be dropped.
+# NOTE: frame string must contain "-df200" and SIM_QuadPlane/SIM_Plane must
+# match df200 (avoids jt20 prefix clash) (strstr("-jt20") would also hit "-df200").
+#
+# Rotor-control values below are set to the vendor BIN values documented in
+# docs/sim_comparison/玄天DF200全流程飞控参数对比.md for an A/B SITL run.
+# Parameters without a confirmed vendor equivalent retain the DF-200 values.
+
+# SITL: skip pre-arm so we don't have to clear checks every run
+# Plane 4.7 renamed CHECK to the inverse SKIPCHK mask (SITL only).
+ARMING_SKIPCHK  -1
+
+Q_ENABLE         1
+Q_FRAME_CLASS    15
+Q_FRAME_TYPE     0
+Q_TILT_TYPE      0
+Q_TILT_YAW_ANGLE 0
+Q_TILT_MASK      240
+Q_TILT_MAX       60
+Q_ASSIST_SPEED   10
+Q_ASSIST_ANGLE   60
+# bit21 DISARMED_TILT_UP (2097152) + bit23 ALIGN_HDG_BEFORE_TRANS (8388608)
+Q_OPTIONS        10485760
+# 090: TF_YAW_ERR=25 + strong yaw let align finish and reach FW done
+# Source-only, unavailable in this M9 controller: Q_TF_YAW_ERR     25
+# Source-only, unavailable in this M9 controller: Q_TF_YAW_TMO     0
+Q_RTL_MODE       3
+
+# Allow TECS to manage height/airspeed while waiting for transition speed.
+# 2026-12-08, 100 m SITL mission: docs/test_data/20261208_df200_transition/energy_report.md
+Q_TRAN_PIT_MAX   5
+
+
+# Shed VTOL thrust over 5 s after AIRSPEED_MIN; 60 -> 90 deg takes 6 s.
+Q_TRANSITION_MS 5000
+Q_TILT_RATE_UP 5
+Q_TILT_RATE_DN 5
+
+# θ–V corridor gate (docs/tilt_corridor_optimization.md V0.5+).
+# Strategy: wait-for-speed in WAIT (hold_hover); TIMER only sheds VTOL throttle.
+# CRD_EN=1: WAIT ignores Q_TILT_MAX — only θ_max(V) caps tilt (need sinθ for accel).
+# Must keep AIRSPEED_MIN ≈ CRD_V4 so TIMER does not run long with tilt frozen.
+# A/B back to stock: CRD_EN 0 + AIRSPEED_MIN 45 (+ Q_TILT_MAX 45 applies again).
+# Source-only, unavailable in this M9 controller: Q_TILT_CRD_EN    0
+# Source-only, unavailable in this M9 controller: Q_TILT_CRD_MRG   0
+# Source-only, unavailable in this M9 controller: Q_TILT_CRD_T1    10
+# Source-only, unavailable in this M9 controller: Q_TILT_CRD_V1    10
+# Source-only, unavailable in this M9 controller: Q_TILT_CRD_T2    20
+# Source-only, unavailable in this M9 controller: Q_TILT_CRD_V2    25
+# Source-only, unavailable in this M9 controller: Q_TILT_CRD_T3    30
+# Source-only, unavailable in this M9 controller: Q_TILT_CRD_V3    35
+# Source-only, unavailable in this M9 controller: Q_TILT_CRD_T4    60
+# Source-only, unavailable in this M9 controller: Q_TILT_CRD_V4    60
+# Q_TILT_MAX above is the stock WAIT cap when CRD_EN=0 only.
+
+# Vendor BIN value. This is an ArduPilot hover-thrust estimate, not a direct
+# motor command or measured power value.
+Q_M_THST_HOVER   0.80
+Q_M_HOVER_LEARN  2
+Q_M_YAW_HEADROOM 200
+
+Q_A_ANG_RLL_P    4.5
+Q_A_ANG_PIT_P    4.5
+Q_A_ANG_YAW_P    4.5
+
+# Vendor BIN values; vendor custom-mode behavior may bypass these standard loops.
+Q_A_RAT_PIT_P    0.25
+Q_A_RAT_PIT_I    0.25
+Q_A_RAT_PIT_D    0.0036
+
+Q_A_RAT_RLL_P    0.25
+Q_A_RAT_RLL_I    0.25
+Q_A_RAT_RLL_D    0.0036
+
+# Vendor BIN yaw rate-loop values.
+Q_A_RAT_YAW_P    0.18
+Q_A_RAT_YAW_I    0.018
+Q_A_RAT_YAW_D    0
+
+Q_A_RATE_P_MAX   75
+Q_A_RATE_R_MAX   75
+Q_A_RATE_Y_MAX   75
+Q_A_ACCEL_P_MAX  30000
+Q_A_ACCEL_R_MAX  30000
+Q_A_ACCEL_Y_MAX  27000
+Q_A_THR_MIX_MAX  0.5
+Q_A_THR_MIX_MIN  0.1
+Q_A_INPUT_TC     0.15
+Q_ANGLE_MAX      2000
+Q_PILOT_SPD_UP   2.5
+Q_PILOT_ACCEL_Z  2.5
+# Vendor BIN takeoff speed values mapped from legacy Q_WP_SPD_UP/DN (m/s)
+# to this firmware's Q_WP_SPEED_UP/DN (cm/s). Q_WP_ACCEL_Z has no counterpart.
+Q_WP_SPEED_UP    250
+Q_WP_SPEED_DN    150
+Q_WP_ACCEL_Z      50
+
+# Design cruise 175 km/h = 48.6 m/s (EAS target). MIN/MAX are SITL-tested
+# operating settings, not measured aircraft stall/structural limits. This set
+# completed the 380 kg, 100 m AGL, ~40 km full mission on 2026-12-15; see
+# docs/test_data/20261208_df200_transition/inflow_full_380kg_175kmh_40km_20261215_corrected/README.md.
+AIRSPEED_CRUISE  48.6
+AIRSPEED_MIN     40
+AIRSPEED_MAX     60
+ARSPD_USE        1
+
+# Fixed-wing surface / TECS
+# WAIT Elev/Ail ≈ FW rate_PID(PDes/RDes) × SS. Soften surfaces around AS≈27.
+# SS ≈ SCALING_SPEED / airspeed (clamped); lower SCALING_SPEED → smaller SS.
+SCALING_SPEED    45
+PTCH_RATE_FF     0.35
+RLL_RATE_FF      0.14
+TECS_PITCH_MIN  -10
+TECS_PITCH_MAX   15
+PTCH_LIM_MIN_DEG -15
+PTCH_LIM_MAX_DEG  15
+
+KFF_RDDRMIX      0.5
+RLL2SRV_TCONST   0.5
+PTCH2SRV_TCONST  0.5
+NAVL1_PERIOD     22
+WP_RADIUS        400
+NAVL1_DAMPING    0.75
+
+ROLL_LIMIT_DEG   40
+
+
+# Fixed-wing attitude control gains. These are FW servo-loop gains, separate
+# from the SITL aero c_n_r/c_l_b coefficients. PTCH_RATE_* are the actual
+# pitch rate-controller parameter names; PTCH2SRV_RATE_* is not valid here.
+YAW2SRV_DAMP     2.0     # yaw rate -> rudder damping (was 0, r unchecked)
+YAW2SRV_SLIP     1.0     # sideslip -> rudder correction (was 0)
+YAW2SRV_RLL      1.0     # roll->rudder coordination
+YAW2SRV_IMAX     1500    # rudder integrator max
+RLL2SRV_RMAX     120      # roll rate limit deg/s
+PTCH2SRV_RMAX_UP 40      # pitch rate up limit (was 0, TECS pitch oscillated)
+PTCH2SRV_RMAX_DN 40      # pitch rate down limit (was 0)
+PTCH_RATE_P      0.35 # actual pitch rate P parameter
+PTCH_RATE_I      0.05   # actual pitch rate I parameter
+PTCH_RATE_D      0.0      # actual pitch rate D parameter
+PTCH_RATE_IMAX   0.2
+
+# Longitudinal energy control: retain height priority, add pitch damping.
+# Single-variable/combined SITL comparisons are recorded in energy_report.md.
+TECS_SPDWEIGHT   0.5
+TECS_TIME_CONST  4.0
+TECS_PTCH_DAMP   0.7
+
+# Scripting custom mixer
+SCR_ENABLE       1
+# M9 ROMFS also contains a MotorsMatrix initializer. Load only the DF200
+# scripts/df200_motor_matrix.lua from disk to avoid duplicate initialization.
+SCR_DIR_DISABLE  1
+
+# Motors 1-8 on SERVO5-12 (motor_offset=4 in SIM_QuadPlane)
+SERVO5_FUNCTION  33
+SERVO6_FUNCTION  34
+SERVO7_FUNCTION  35
+SERVO8_FUNCTION  36
+SERVO9_FUNCTION  37
+SERVO10_FUNCTION 38
+SERVO11_FUNCTION 39
+SERVO12_FUNCTION 40
+
+# Unified tilt (k_motor_tilt=41). APM: current_tilt=0 → vertical → scaled~0 → PWM≈MIN
+# SITL Motor pitch_min/max = 0..-90 maps PWM MIN≈up, MAX≈forward.
+SERVO13_FUNCTION 41
+SERVO14_FUNCTION 41
+SERVO13_MIN 1000
+SERVO13_MAX 2000
+SERVO14_MIN 1000
+SERVO14_MAX 2000
+SERVO13_REVERSED 0
+SERVO14_REVERSED 0
+
+# Battery: ~400 V class (电机电池.docx 表头 ~398 V)
+BATT_MONITOR     4
+BATT_CAPACITY    100000
+Q_M_BAT_VOLT_MAX 420
+Q_M_BAT_VOLT_MIN 360
+# Vendor BIN thrust-curve and PWM values. Verify against this SITL motor model;
+# matching parameter names does not guarantee matching actuator calibration.
+Q_M_THST_EXPO    0.65
+Q_M_PWM_MIN      1100
+Q_M_PWM_MAX      1900
+
+# ZeroOneM9-style position-generated matrix; coordinates mirror df200.json (mm).
+VT8_CFGREV 1
+VT8_M1_X 1150
+VT8_M1_Y -2732
+VT8_M1_Z -270
+VT8_M1_ROT 1
+VT8_M1_TE 1
+VT8_M1_YE 1
+VT8_M2_X 1150
+VT8_M2_Y 2732
+VT8_M2_Z -270
+VT8_M2_ROT -1
+VT8_M2_TE 1
+VT8_M2_YE 1
+VT8_M3_X -1150
+VT8_M3_Y 2732
+VT8_M3_Z -270
+VT8_M3_ROT 1
+VT8_M3_TE 1
+VT8_M3_YE 1
+VT8_M4_X -1150
+VT8_M4_Y -2732
+VT8_M4_Z -270
+VT8_M4_ROT -1
+VT8_M4_TE 1
+VT8_M4_YE 1
+VT8_M5_X 1725
+VT8_M5_Y -1315
+VT8_M5_Z -409
+VT8_M5_ROT -1
+VT8_M5_TE 0.667
+VT8_M5_YE 0.667
+VT8_M6_X 1725
+VT8_M6_Y 1315
+VT8_M6_Z -409
+VT8_M6_ROT 1
+VT8_M6_TE 0.667
+VT8_M6_YE 0.667
+VT8_M7_X -1715
+VT8_M7_Y 1315
+VT8_M7_Z -944
+VT8_M7_ROT -1
+VT8_M7_TE 0.667
+VT8_M7_YE 0.667
+VT8_M8_X -1715
+VT8_M8_Y -1315
+VT8_M8_Z -944
+VT8_M8_ROT 1
+VT8_M8_TE 0.667
+VT8_M8_YE 0.667

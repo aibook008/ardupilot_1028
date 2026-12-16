@@ -1,0 +1,16 @@
+param set SIM_MOT_FAIL 0             # 先确认无物理失效
+param set SCR_USER1 0                # 禁止 Lua 因子清零
+
+
+mode guided
+arm throttle
+takeoff 20
+# GUIDED 起飞命令完成后，确认高度约 10 m、爬升已结束
+
+param set SCR_USER3 5                # 禁止 Lua 因子清零
+# 切换 QLOITER 后悬停稳定 ≥10s，再开始失效注入
+param set SIM_MOT_FAIL 16             # ★ 物理层注入 M2；不要设置 SCR_USER1=1
+# 观察 10-20s
+param set SIM_MOT_FAIL 0             # 恢复 M2
+mode qland
+```

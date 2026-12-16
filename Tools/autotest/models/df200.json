@@ -1,0 +1,108 @@
+# DF-200 tiltrotor SITL model — Excel-faithful test build
+# Geometry/I/CG: docs/数据库_v2.xlsx (旋翼位置垂起行, 基本信息)
+# Power: 165M20/135M10 bench data (docs/df200_motor_data_bench.md) + docs/电机电池.docx
+# (外60桨现用165M20实测表: 峰值1106N@3150rpm; 内40桨docx表1风洞, "拉力"列为N)
+# Layout: M1-M4 outer 60in fixed vertical; M5-M8 inner 40in tilting.
+# This is the ZeroOneM9 motor order. The Lua allocation matrix and SIM frame
+# use the same order, angles and rotation directions.
+#
+# Structure frame (S): nose origin, X aft, Y right, Z up.
+# APM body: hover CG origin, X fwd, Y right, Z down.
+#   X_apm = CGx - X_s;  Y_apm = Y_s;  Z_apm = CGz - Z_s
+# Hover CG (structure): (1.900, 0, 0.483) m
+#
+# QuadPlane does mass *= 1.5 after Frame::init → flight mass = json_mass * 1.5.
+# This build uses Excel MTOW 380 kg → json mass = 380/1.5.
+# Hover inertia diagonal from Excel 垂起矩阵: Ixx=783.6, Iyy=464.3, Izz=1052.3
+# (2026-09-21: back to Excel values. History: cac1c2c Excel → 606be35
+# isolation small-I [200.6,464.3,500.3] → f6867ac undocumented [700.6,464.3,1164.3]
+# "works well"; see docs/df200_model_alignment_plan.md §1.2. Parm gains were
+# restored from 086 against THIS Excel set, so json and parm are consistent again.)
+#
+# Thrust (2026-10-29): the table path (SIM_MotorTable.h, active for this frame)
+# does NOT use hoverThrOut/refCurrent/propExpo/disc_area — those only feed the
+# MOMENTUM derivation chain in SIM_Frame.cpp. Table-path hover point, measured
+# bench basis: 380 kg → ~2458 rpm, ~75 kW, cmd≈0.63 (outer 165M20) / 0.65
+# (inner 135M10); peak 4*1106+4*385 ≈ 5963 N → T/W@380 ≈ 1.60. See
+# docs/df200_hover_corridor_bench_derivation.md and docs/df200_motor_data_bench.md.
+# MOMENTUM-path legacy values (kept unchanged): peak Σ ≈ 4*1379 + 4*540 = 7676 N,
+# hoverThrOut=0.30 → T_max_model ≈ 8.28 kN → T/W_flight≈2.22.
+
+{
+    "mass" : 253.333,
+
+    "diagonal_size" : 5.93,
+
+    "refSpd" : 48.6,
+    "refAngle" : 45.0,
+    "refVoltage" : 400.0,
+    "refCurrent" : 200.0,
+    "refAlt" : 0.0,
+    "refTempC" : 25.0,
+    "refBatRes" : 0.05,
+
+    "maxVoltage" : 400.0,
+    "battCapacityAh" : 0.0,
+
+    "propExpo" : 0.65,
+    "refRotRate" : 60.0,
+
+    "hoverThrOut" : 0.30,
+
+    "pwmMin" : 1000,
+    "pwmMax" : 2000,
+    "spin_min" : 0.15,
+    "spin_max" : 0.95,
+    "slew_max" : 150.0,
+
+    "disc_area" : 10.54,
+
+    "mdrag_coef" : 0.2,
+    "num_motors" : 8,
+
+    "moment_inertia" : [783.6, 464.3, 1052.3],
+
+    # 2026-09-21: restore Excel-faithful geometry (was isolation-trial Z=0,
+    # see docs/df200_model_alignment_plan.md §2-A). Hover unaffected:
+    # pitch_min is now 0 (SIM_Frame.cpp df200_motors, not jt20's +10°), so
+    # z·Fx=0 at hover; the z·T·sinθ pitch bias reappears only mid-transition
+    # (tilt≈30-45°, ~600 N·m order) — the term flysim's model has and ours lacked.
+    # Motor yaw stays ±9 (f6867ac) until the reaction-torque model is
+    # physically re-derived (plan §2-D).
+    # Tilt motor Z coplanar trial (606be35..f6867ac) REVERTED:
+    # - tilt motors Z back to Excel: front -0.409 / rear -0.944 (V-tail pods)
+    # - outer verts Z back to Excel -0.270 (json:56 comment was wrong: they
+    #   were also zeroed in 606be35, not "left at -0.270" as claimed here)
+    # M1 outer fixed vertical = database ⑦
+    "motor1_position"  : [1.150, -2.732, -0.270],
+    "motor1_vector"    : [0.0, 0.0, -1.0],
+    "motor1_yaw"       : 9,
+    # M2 outer fixed vertical = database ③
+    "motor2_position"  : [1.150, 2.732, -0.270],
+    "motor2_vector"    : [0.0, 0.0, -1.0],
+    "motor2_yaw"       : -9,
+    # M3 outer fixed vertical = database ④
+    "motor3_position"  : [-1.150, 2.732, -0.270],
+    "motor3_vector"    : [0.0, 0.0, -1.0],
+    "motor3_yaw"       : 9,
+    # M4 outer fixed vertical = database ⑧
+    "motor4_position"  : [-1.150, -2.732, -0.270],
+    "motor4_vector"    : [0.0, 0.0, -1.0],
+    "motor4_yaw"       : -9,
+    # M5 inner tilt = database ⑤
+    "motor5_position"  : [1.725, -1.315, -0.409],
+    "motor5_vector"    : [0.0, 0.0, -1.0],
+    "motor5_yaw"       : -9,
+    # M6 inner tilt = database ①
+    "motor6_position"  : [1.725, 1.315, -0.409],
+    "motor6_vector"    : [0.0, 0.0, -1.0],
+    "motor6_yaw"       : 9,
+    # M7 inner tilt = database ②
+    "motor7_position"  : [-1.715, 1.315, -0.944],
+    "motor7_vector"    : [0.0, 0.0, -1.0],
+    "motor7_yaw"       : -9,
+    # M8 inner tilt = database ⑥
+    "motor8_position"  : [-1.715, -1.315, -0.944],
+    "motor8_vector"    : [0.0, 0.0, -1.0],
+    "motor8_yaw"       : 9
+}
