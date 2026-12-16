@@ -1,0 +1,26 @@
+# Tilt servo controller feedback, vendor protocol V1.0.
+# Position: 0.01 mm/LSB; supply voltage: 0.2 V/LSB;
+# current: 0.01 A/LSB. Status/fault bytes are kept raw per vendor definition.
+OVERRIDE_SIGNATURE 0x3A8120AAB9EF661A
+
+int16 ch0_pos
+int16 ch1_pos
+int16 ch2_pos
+int16 ch3_pos
+
+uint8 supply_voltage
+
+int16 ch0_current
+int16 ch1_current
+int16 ch2_current
+int16 ch3_current
+
+uint8 ch0_status
+uint8 ch1_status
+uint8 ch2_status
+uint8 ch3_status
+
+uint8 ch0_fault
+uint8 ch1_fault
+uint8 ch2_fault
+uint8 ch3_fault

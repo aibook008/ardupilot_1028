@@ -62,6 +62,10 @@
 #define AP_DRONECAN_HIMARK_SERVO_SUPPORT (HAL_PROGRAM_SIZE_LIMIT_KB>1024)
 #endif
 
+#ifndef AP_DRONECAN_SERVOAUX_SUPPORT
+#define AP_DRONECAN_SERVOAUX_SUPPORT (HAL_PROGRAM_SIZE_LIMIT_KB>1024)
+#endif
+
 #ifndef AP_DRONECAN_SERIAL_ENABLED
 #define AP_DRONECAN_SERIAL_ENABLED AP_SERIALMANAGER_REGISTER_ENABLED && (HAL_PROGRAM_SIZE_LIMIT_KB>1024)
 #endif
@@ -152,6 +156,7 @@ public:
         ENABLE_STATS              = (1U<<8),
         ENABLE_FLEX_DEBUG         = (1U<<9),
         ALLOW_EXTENDED_AUX        = (1U<<10),
+        USE_SERVOAUX_TILT         = (1U<<11),
     };
 
     // check if a option is set
@@ -192,6 +197,7 @@ private:
     ///// SRV output /////
     void SRV_send_actuator();
     void SRV_send_esc();
+    void SRV_send_servoaux_tilt();
 #if AP_DRONECAN_HIMARK_SERVO_SUPPORT
     void SRV_send_himark();
 #endif
@@ -242,6 +248,17 @@ private:
     AP_Int16 _notify_state_hz;
     AP_Int16 _pool_size;
     AP_Int32 _esc_rv;
+    AP_Int16 _servoaux_angle_min;
+    AP_Int16 _servoaux_angle_max;
+    AP_Int8 _servoaux_lock;
+    AP_Int16 _servoaux_rate_hz;
+    AP_Int32 _servoaux_tilt_bm;
+    AP_Int8 _servoaux_tilt_reverse_bm;
+    uint8_t _servoaux_tilt_reverse_bm_latched {3};
+    uint32_t _servoaux_reverse_check_ms {};
+    bool _servoaux_reverse_change_reported {};
+    AP_Int16 _servoaux_pos90[4];
+    AP_Int16 _servoaux_pos90_tol;
 
     uint32_t *mem_pool;
 
@@ -265,6 +282,8 @@ private:
     uint32_t _fail_send_count;
 
     uint32_t _SRV_armed_mask; // mask of servo outputs that are active
+    uint32_t _SRV_servoaux_tilt_mask; // ArduPilot tilt-function source output
+    uint32_t _SRV_servoaux_last_send_us;
     uint32_t _ESC_armed_mask; // mask of ESC outputs that are active
     uint32_t _SRV_last_send_us;
     HAL_Semaphore SRV_sem;
@@ -414,6 +433,33 @@ private:
 
 #if AP_DRONECAN_HIMARK_SERVO_SUPPORT && AP_SERVO_TELEM_ENABLED
     void handle_himark_servoinfo(const CanardRxTransfer& transfer, const com_himark_servo_ServoInfo &msg);
+    uint32_t _himark_last_mavlink_ms[18] {};
+    uint32_t _himark_last_feedback_ms[18] {};
+    uint8_t _himark_last_error[18] {};
+    bool _himark_timeout_reported[18] {};
+#endif
+#if AP_DRONECAN_SERVOAUX_SUPPORT
+    void handle_servoaux_tilt_feedback(const CanardRxTransfer& transfer, const com_servoaux_TiltServoFeedback &msg);
+    static void handle_servoaux_tilt_feedback_trampoline(AP_DroneCAN *ap_dronecan, const CanardRxTransfer& transfer, const com_servoaux_TiltServoFeedback &msg);
+    Canard::Publisher<com_servoaux_TiltServoCommand> servoaux_tilt_out{canard_iface};
+    uint32_t _servoaux_last_mavlink_ms;
+    uint32_t _servoaux_last_feedback_ms;
+    uint32_t _servoaux_last_command_ms;
+    uint32_t _servoaux_first_command_ms;
+    bool _servoaux_feedback_timeout_reported;
+    bool _servoaux_feedback_valid;
+    uint8_t _servoaux_last_fault[4] {};
+    uint8_t _servoaux_status[4] {};
+    uint8_t _servoaux_fault[4] {};
+    int16_t _servoaux_position[4] {};
+    uint32_t _servoaux_source_mask_used {};
+    int16_t _servoaux_sent_angle {};
+    bool _servoaux_sent_angle_valid {};
+    uint8_t _servoaux_lock_burst_counter {};
+    uint8_t _servoaux_lock_burst_val {};
+    bool _servoaux_mech_locked {};
+    bool _servoaux_lock_state_known {};
+    bool _servoaux_lock_inhibit_reported {};
 #endif
 
     // incoming button handling

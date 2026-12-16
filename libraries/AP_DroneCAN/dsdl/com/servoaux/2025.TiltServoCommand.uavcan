@@ -1,0 +1,14 @@
+# Tilt servo controller command, vendor protocol V1.0.
+# Command values are 0.01 degree per LSB; lock values 0x55 lock, 0xAA unlock,
+# zero preserves the controller's current lock state.
+OVERRIDE_SIGNATURE 0x389765D2EAC0E400
+
+int16 ch0_pos_cmd
+int16 ch1_pos_cmd
+int16 ch2_pos_cmd
+int16 ch3_pos_cmd
+
+uint8 ch0_lock
+uint8 ch1_lock
+uint8 ch2_lock
+uint8 ch3_lock

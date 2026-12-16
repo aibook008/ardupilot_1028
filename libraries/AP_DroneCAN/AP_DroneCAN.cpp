@@ -120,8 +120,8 @@ const AP_Param::GroupInfo AP_DroneCAN::var_info[] = {
 
     // @Param: SRV_RT
     // @DisplayName: Servo output rate
-    // @Description: Maximum transmit rate for servo outputs
-    // @Range: 1 200
+    // @Description: Maximum transmit rate for servo outputs. Rates above 200 Hz are available for servos requiring a higher command update rate.
+    // @Range: 1 400
     // @Units: Hz
     // @User: Advanced
     AP_GROUPINFO("SRV_RT", 4, AP_DroneCAN, _servo_rate_hz, 50),
@@ -129,7 +129,7 @@ const AP_Param::GroupInfo AP_DroneCAN::var_info[] = {
     // @Param: OPTION
     // @DisplayName: DroneCAN options
     // @Description: Option flags
-    // @Bitmask: 0:ClearDNADatabase,1:IgnoreDNANodeConflicts,2:EnableCanfd,3:IgnoreDNANodeUnhealthy,4:SendServoAsPWM,5:SendGNSS,6:UseHimarkServo,7:HobbyWingESC,8:EnableStats,9:EnableFlexDebug,10:SecondaryAllowExtendedFrames
+    // @Bitmask: 0:ClearDNADatabase,1:IgnoreDNANodeConflicts,2:EnableCanfd,3:IgnoreDNANodeUnhealthy,4:SendServoAsPWM,5:SendGNSS,6:UseHimarkServo,7:HobbyWingESC,8:EnableStats,9:EnableFlexDebug,10:SecondaryAllowExtendedFrames,11:UseServoAUXTilt
     // @User: Advanced
     AP_GROUPINFO("OPTION", 5, AP_DroneCAN, _options, 0),
     
@@ -161,6 +161,86 @@ const AP_Param::GroupInfo AP_DroneCAN::var_info[] = {
     // @Bitmask: 0: ESC 1, 1: ESC 2, 2: ESC 3, 3: ESC 4, 4: ESC 5, 5: ESC 6, 6: ESC 7, 7: ESC 8, 8: ESC 9, 9: ESC 10, 10: ESC 11, 11: ESC 12, 12: ESC 13, 13: ESC 14, 14: ESC 15, 15: ESC 16, 16: ESC 17, 17: ESC 18, 18: ESC 19, 19: ESC 20, 20: ESC 21, 21: ESC 22, 22: ESC 23, 23: ESC 24, 24: ESC 25, 25: ESC 26, 26: ESC 27, 27: ESC 28, 28: ESC 29, 29: ESC 30, 30: ESC 31, 31: ESC 32
     // @User: Advanced
     AP_GROUPINFO("ESC_RV", 9, AP_DroneCAN, _esc_rv, 0),
+
+#if AP_DRONECAN_SERVOAUX_SUPPORT
+    // Suffixes must stay <= 6 characters: the CAN_Dx_UC_ prefix is 10 characters.
+    // @Param: TLT_MN
+    // @DisplayName: Tilt controller minimum angle
+    // @Description: Controller angle in centidegrees at the assigned SERVO output MIN. Default 0 degrees.
+    // @Range: -18000 18000
+    // @Units: cdeg
+    // @User: Advanced
+    AP_GROUPINFO("TLT_MN", 25, AP_DroneCAN, _servoaux_angle_min, 0),
+
+    // @Param: TLT_MX
+    // @DisplayName: Tilt controller maximum angle
+    // @Description: Controller angle in centidegrees at the assigned SERVO output MAX. Default 90 degrees; configure to the manufacturer-confirmed range.
+    // @Range: -18000 18000
+    // @Units: cdeg
+    // @User: Advanced
+    AP_GROUPINFO("TLT_MX", 26, AP_DroneCAN, _servoaux_angle_max, 9000),
+
+    // @Param: TLT_LK
+    // @DisplayName: Tilt controller lock command
+    // @Description: 0 unlocks during VTOL and transition, and locks only in completed fixed-wing cruise. If TLT_ET is positive, all four healthy, fresh feedback positions must reach their configured 90 degree endpoints first. 1 forces unlock for bench control. 2 forces lock at the last commanded angle. In automatic mode lock commands are sent for five frames on each state change.
+    // @Values: 0:Automatic,1:Force unlock,2:Force lock
+    // @User: Advanced
+    AP_GROUPINFO("TLT_LK", 27, AP_DroneCAN, _servoaux_lock, 0),
+
+    // @Param: TLT_RT
+    // @DisplayName: Tilt controller command rate
+    // @Description: Command transmission rate for the four-channel tilt controller.
+    // @Range: 1 200
+    // @Units: Hz
+    // @User: Advanced
+    AP_GROUPINFO("TLT_RT", 28, AP_DroneCAN, _servoaux_rate_hz, 20),
+
+    // @Param: TLT_BM
+    // @DisplayName: Tilt controller source output bitmask
+    // @Description: Exactly one SERVO output to use as the four-channel tilt controller angle source. A zero value selects the single output assigned Motor Tilt (function 41). For RC bench control, select one output assigned RCIN1 (function 51).
+    // @Bitmask: 0: Servo 1, 1: Servo 2, 2: Servo 3, 3: Servo 4, 4: Servo 5, 5: Servo 6, 6: Servo 7, 7: Servo 8, 8: Servo 9, 9: Servo 10, 10: Servo 11, 11: Servo 12, 12: Servo 13, 13: Servo 14, 14: Servo 15, 15: Servo 16, 16: Servo 17, 17: Servo 18, 18: Servo 19, 19: Servo 20, 20: Servo 21, 21: Servo 22, 22: Servo 23, 23: Servo 24, 24: Servo 25, 25: Servo 26, 26: Servo 27, 27: Servo 28, 28: Servo 29, 29: Servo 30, 30: Servo 31, 31: Servo 32
+    // @User: Advanced
+    AP_GROUPINFO("TLT_BM", 29, AP_DroneCAN, _servoaux_tilt_bm, 0),
+
+    // @Param: TLT_P0
+    // @DisplayName: Tilt channel 0 90 degree position
+    // @Description: Channel 0 feedback position at the mechanical 90 degree endpoint, in 0.01 mm. Set after confirming channel mapping and feedback zero. -32768 disables feedback endpoint detection.
+    // @Range: -32768 32767
+    // @User: Advanced
+    AP_GROUPINFO("TLT_P0", 30, AP_DroneCAN, _servoaux_pos90[0], -32768),
+
+    // @Param: TLT_P1
+    // @DisplayName: Tilt channel 1 90 degree position
+    // @CopyFieldsFrom: CAN_D1_UC_TLT_P0
+    AP_GROUPINFO("TLT_P1", 31, AP_DroneCAN, _servoaux_pos90[1], -32768),
+
+    // @Param: TLT_P2
+    // @DisplayName: Tilt channel 2 90 degree position
+    // @CopyFieldsFrom: CAN_D1_UC_TLT_P0
+    AP_GROUPINFO("TLT_P2", 32, AP_DroneCAN, _servoaux_pos90[2], -32768),
+
+    // @Param: TLT_P3
+    // @DisplayName: Tilt channel 3 90 degree position
+    // @CopyFieldsFrom: CAN_D1_UC_TLT_P0
+    AP_GROUPINFO("TLT_P3", 33, AP_DroneCAN, _servoaux_pos90[3], -32768),
+
+    // @Param: TLT_ET
+    // @DisplayName: Tilt 90 degree feedback tolerance
+    // @Description: Maximum allowed absolute error from each configured 90 degree position, in 0.01 mm. Zero permits cruise lock by software flight state alone. A positive value requires all four healthy, fresh endpoint feedback values before cruise lock. VTOL and transition remain unlocked.
+    // @Range: 0 1000
+    // @User: Advanced
+    AP_GROUPINFO("TLT_ET", 34, AP_DroneCAN, _servoaux_pos90_tol, 0),
+
+    // @Param: TLT_RV
+    // @DisplayName: Tilt controller channel angle reverse bitmask
+    // @Description: Reverse the signed CAN angle for each selected controller channel. Default zero sends the same positive 0 to 90 degree angle to all four channels when TLT_MN/MX are 0/9000. Enable reversal only after confirming channel wiring and controller angle convention. Lock commands remain synchronous.
+    // @Bitmask: 0: Channel 0, 1: Channel 1, 2: Channel 2, 3: Channel 3
+    // @Range: 0 15
+    // @RebootRequired: True
+    // @User: Advanced
+    AP_GROUPINFO("TLT_RV", 35, AP_DroneCAN, _servoaux_tilt_reverse_bm, 0),
+
+#endif
 
 #if AP_RELAY_DRONECAN_ENABLED
     // @Param: RLY_RT
@@ -327,6 +407,12 @@ void AP_DroneCAN::init(uint8_t driver_index)
         debug_dronecan(AP_CANManager::LOG_ERROR, "DroneCAN: init called more than once\n\r");
         return;
     }
+#if AP_DRONECAN_SERVOAUX_SUPPORT
+    // CANManager loads saved AP_Param values before init().  Freeze the
+    // direction mapping for this boot so an online parameter edit cannot
+    // reverse a moving tilt actuator.
+    _servoaux_tilt_reverse_bm_latched = uint8_t(_servoaux_tilt_reverse_bm.get()) & 0x0fU;
+#endif
     uint8_t node = _dronecan_node;
     if (node < 1 || node > 125) { // reset to default if invalid
         _dronecan_node.set(AP_DRONECAN_DEFAULT_NODE);
@@ -413,6 +499,12 @@ void AP_DroneCAN::init(uint8_t driver_index)
         AP_BoardConfig::allocation_error("DroneCAN callback");
     }
 
+#if AP_DRONECAN_SERVOAUX_SUPPORT
+    if (Canard::allocate_sub_arg_callback(this, &AP_DroneCAN::handle_servoaux_tilt_feedback_trampoline, _driver_index) == nullptr) {
+        AP_BoardConfig::allocation_error("servoaux_tilt_sub");
+    }
+#endif
+
     act_out_array.set_timeout_ms(5);
     act_out_array.set_priority(CANARD_TRANSFER_PRIORITY_HIGH);
 
@@ -428,6 +520,12 @@ void AP_DroneCAN::init(uint8_t driver_index)
 #if AP_DRONECAN_HIMARK_SERVO_SUPPORT
     himark_out.set_timeout_ms(2);
     himark_out.set_priority(CANARD_TRANSFER_PRIORITY_HIGH);
+#endif
+
+#if AP_DRONECAN_SERVOAUX_SUPPORT
+    servoaux_tilt_out.set_timeout_ms(2);
+    // The tilt controller protocol requires priority 0x14 in the 29-bit CAN ID.
+    servoaux_tilt_out.set_priority(0x14U);
 #endif
 
     rgb_led.set_timeout_ms(20);
@@ -533,6 +631,61 @@ void AP_DroneCAN::loop(void)
 
         canard_iface.process(1);
 
+#if AP_DRONECAN_SERVOAUX_SUPPORT
+        const uint32_t reverse_now_ms = AP_HAL::millis();
+        if (reverse_now_ms - _servoaux_reverse_check_ms >= 1000) {
+            _servoaux_reverse_check_ms = reverse_now_ms;
+            const bool direction_changed =
+                (uint8_t(_servoaux_tilt_reverse_bm.get()) & 0x0fU) != _servoaux_tilt_reverse_bm_latched;
+            if (direction_changed && !_servoaux_reverse_change_reported) {
+                gcs().send_text(MAV_SEVERITY_WARNING, "ServoAUX: TLT_RV change needs reboot");
+                _servoaux_reverse_change_reported = true;
+            } else if (!direction_changed) {
+                _servoaux_reverse_change_reported = false;
+            }
+        }
+        if (option_is_set(Options::USE_SERVOAUX_TILT) && _SRV_servoaux_tilt_mask != 0 && _servoaux_last_command_ms != 0) {
+            const uint32_t now_ms = AP_HAL::millis();
+            const uint32_t reference_ms = _servoaux_last_feedback_ms != 0 ?
+                _servoaux_last_feedback_ms : _servoaux_first_command_ms;
+            if (now_ms - reference_ms > 500) {
+                _servoaux_feedback_valid = false;
+            }
+            if (now_ms - reference_ms > 500 && !_servoaux_feedback_timeout_reported) {
+                gcs().send_text(MAV_SEVERITY_WARNING, "ServoAUX: tilt feedback timeout");
+                for (uint8_t i = 0; i < 4; i++) {
+                    char name[11];
+                    hal.util->snprintf(name, sizeof(name), "TLT%02uLCK", i);
+                    gcs().send_named_float(name, 0.0f);
+                }
+                _servoaux_feedback_timeout_reported = true;
+            }
+        }
+#endif
+#if AP_DRONECAN_HIMARK_SERVO_SUPPORT && AP_SERVO_TELEM_ENABLED
+        if (option_is_set(Options::USE_HIMARK_SERVO)) {
+            const uint32_t now_ms = AP_HAL::millis();
+            uint32_t expected_mask = uint32_t(_servo_bm.get()) & ((1U << ARRAY_SIZE(_himark_last_feedback_ms)) - 1U);
+#if AP_DRONECAN_SERVOAUX_SUPPORT
+            if (option_is_set(Options::USE_SERVOAUX_TILT)) {
+                expected_mask &= ~_SRV_servoaux_tilt_mask;
+            }
+#endif
+            for (uint8_t servo_id = 0; servo_id < ARRAY_SIZE(_himark_last_feedback_ms); servo_id++) {
+                if ((expected_mask & (1U << servo_id)) == 0) {
+                    continue;
+                }
+                const bool timed_out = _himark_last_feedback_ms[servo_id] == 0 ?
+                    now_ms > 1000 : now_ms - _himark_last_feedback_ms[servo_id] > 1000;
+                if (timed_out != _himark_timeout_reported[servo_id]) {
+                    _himark_timeout_reported[servo_id] = timed_out;
+                    gcs().send_text(timed_out ? MAV_SEVERITY_WARNING : MAV_SEVERITY_INFO,
+                                    "Himark servo %u %s", servo_id, timed_out ? "feedback timeout" : "feedback restored");
+                }
+            }
+        }
+#endif
+
         safety_state_send();
         notify_state_send();
         check_parameter_callback_timeout();
@@ -552,18 +705,19 @@ void AP_DroneCAN::loop(void)
 #if AP_DRONECAN_HOBBYWING_ESC_SUPPORT
         hobbywing_ESC_update();
 #endif
-        if (_SRV_armed_mask != 0) {
+        if (_SRV_armed_mask != 0 || _SRV_servoaux_tilt_mask != 0) {
             // we have active servos
             uint32_t now = AP_HAL::micros();
-            const uint32_t servo_period_us = 1000000UL / unsigned(_servo_rate_hz.get());
+            const uint16_t servo_rate_hz = MAX(1, _servo_rate_hz.get());
+            const uint32_t servo_period_us = 1000000UL / servo_rate_hz;
             if (now - _SRV_last_send_us >= servo_period_us) {
                 _SRV_last_send_us = now;
 #if AP_DRONECAN_HIMARK_SERVO_SUPPORT
-                if (option_is_set(Options::USE_HIMARK_SERVO)) {
+                if (option_is_set(Options::USE_HIMARK_SERVO) && _SRV_armed_mask != 0) {
                     SRV_send_himark();
                 } else
 #endif
-                {
+                if (_SRV_armed_mask != 0) {
                     SRV_send_actuator();
                 }
                 for (uint8_t i = 0; i < DRONECAN_SRV_NUMBER; i++) {
@@ -571,6 +725,17 @@ void AP_DroneCAN::loop(void)
                 }
             }
         }
+
+#if AP_DRONECAN_SERVOAUX_SUPPORT
+        if (option_is_set(Options::USE_SERVOAUX_TILT) && _SRV_servoaux_tilt_mask != 0 && _servoaux_rate_hz > 0) {
+            const uint32_t now = AP_HAL::micros();
+            const uint32_t period_us = 1000000UL / uint16_t(_servoaux_rate_hz.get());
+            if (now - _SRV_servoaux_last_send_us >= period_us) {
+                _SRV_servoaux_last_send_us = now;
+                SRV_send_servoaux_tilt();
+            }
+        }
+#endif
 
 #if AP_DRONECAN_SERIAL_ENABLED
         serial.update();
@@ -827,6 +992,151 @@ void AP_DroneCAN::SRV_send_himark(void)
 }
 #endif // AP_DRONECAN_HIMARK_SERVO_SUPPORT
 
+#if AP_DRONECAN_SERVOAUX_SUPPORT
+/* Use one SERVO output as the synchronous source for all four controller channels. */
+void AP_DroneCAN::SRV_send_servoaux_tilt(void)
+{
+    WITH_SEMAPHORE(SRV_sem);
+
+    static uint32_t last_config_warning_ms;
+    const auto config_warning = []() {
+        const uint32_t now_ms = AP_HAL::millis();
+        if (now_ms - last_config_warning_ms >= 5000) {
+            last_config_warning_ms = now_ms;
+            gcs().send_text(MAV_SEVERITY_WARNING, "ServoAUX: assign one tilt output");
+        }
+    };
+
+    const uint32_t configured_mask = uint32_t(_servoaux_tilt_bm.get());
+    const uint32_t source_mask = configured_mask != 0 ? configured_mask :
+        SRV_Channels::get_output_channel_mask(SRV_Channel::k_motor_tilt);
+    if (source_mask == 0 || (source_mask & (source_mask - 1U)) != 0) {
+        config_warning();
+        return;
+    }
+    uint8_t servo_idx = 0;
+    while ((source_mask & (1U << servo_idx)) == 0) {
+        servo_idx++;
+    }
+
+    const int16_t angle_min = _servoaux_angle_min.get();
+    const int16_t angle_max = _servoaux_angle_max.get();
+    if (angle_max <= angle_min) {
+        config_warning();
+        return;
+    }
+
+    const SRV_Channel *servo = SRV_Channels::srv_channel(servo_idx);
+    uint16_t pulse;
+    if (servo == nullptr || servo->get_output_max() <= servo->get_output_min() ||
+        !SRV_Channels::get_output_pwm_chan(servo_idx, pulse)) {
+        config_warning();
+        return;
+    }
+    const float fraction = constrain_float(
+        (float(pulse) - float(servo->get_output_min())) /
+            float(servo->get_output_max() - servo->get_output_min()),
+        0.0f, 1.0f);
+    const int16_t angle = int16_t(lrintf(angle_min + fraction * (angle_max - angle_min)));
+
+    const uint32_t now_ms = AP_HAL::millis();
+    if (source_mask != _servoaux_source_mask_used) {
+        _servoaux_source_mask_used = source_mask;
+        _servoaux_sent_angle_valid = false;
+        _servoaux_lock_state_known = false;
+        _servoaux_lock_burst_counter = 0;
+    }
+
+    const bool feedback_fresh = _servoaux_feedback_valid && _servoaux_last_feedback_ms != 0 &&
+                                now_ms - _servoaux_last_feedback_ms <= 500;
+    bool all_at_90 = feedback_fresh && _servoaux_pos90_tol.get() > 0;
+    for (uint8_t i = 0; i < 4; i++) {
+        const int16_t target = _servoaux_pos90[i].get();
+        all_at_90 &= target != INT16_MIN && (_servoaux_status[i] & 0x08U) != 0 &&
+                     _servoaux_fault[i] == 0 &&
+                     abs(int32_t(_servoaux_position[i]) - target) <= _servoaux_pos90_tol.get();
+    }
+
+    const AP_Vehicle *vehicle = AP::vehicle();
+    const int8_t flight_state = vehicle == nullptr ? -1 : vehicle->servoaux_tilt_flight_state();
+    const int8_t lock_mode = _servoaux_lock.get();
+    // Only cruise may auto-lock. With endpoint calibration enabled, require
+    // fresh, healthy feedback from all four channels before engaging brakes.
+    const bool cruise_waiting_for_feedback = lock_mode == 0 && flight_state == 1 &&
+        _servoaux_pos90_tol.get() > 0 && !all_at_90;
+    const bool desired_locked = lock_mode == 2 || (lock_mode == 0 && flight_state == 1);
+    // Missing or invalid endpoint feedback must not initiate either a lock or
+    // an unlock in cruise. Keep the last inferred state until feedback recovers.
+    if (cruise_waiting_for_feedback && !_servoaux_lock_inhibit_reported) {
+        gcs().send_text(MAV_SEVERITY_WARNING, "ServoAUX: tilt lock waiting for 4 endpoints");
+        _servoaux_lock_inhibit_reported = true;
+    } else if (!cruise_waiting_for_feedback) {
+        _servoaux_lock_inhibit_reported = false;
+    }
+    if (cruise_waiting_for_feedback && _servoaux_lock_burst_val == 0x55) {
+        if (_servoaux_lock_burst_counter > 0) {
+            _servoaux_lock_state_known = false;
+        }
+        _servoaux_lock_burst_counter = 0;
+    }
+    if (!cruise_waiting_for_feedback &&
+        (!_servoaux_lock_state_known || desired_locked != _servoaux_mech_locked)) {
+        _servoaux_lock_burst_val = desired_locked ? 0x55 : 0xAA;
+        _servoaux_lock_burst_counter = 5;
+        _servoaux_mech_locked = desired_locked;
+        _servoaux_lock_state_known = true;
+    }
+    uint8_t lock_value = 0x00;
+    if (_servoaux_lock_burst_counter > 0) {
+        lock_value = _servoaux_lock_burst_val;
+    } else if (lock_mode == 2) {
+        lock_value = 0x55;
+    } else if (lock_mode == 1) {
+        lock_value = 0xAA;
+    }
+    // Never hold an old angle while waiting for feedback during transition.
+    const int16_t command_angle = _servoaux_lock_state_known && _servoaux_mech_locked &&
+        _servoaux_sent_angle_valid ?
+        _servoaux_sent_angle : angle;
+
+    com_servoaux_TiltServoCommand msg {};
+    const uint8_t reverse_bm = _servoaux_tilt_reverse_bm_latched;
+    const int16_t channel_angle[4] = {
+        int16_t((reverse_bm & (1U << 0)) != 0 ? -command_angle : command_angle),
+        int16_t((reverse_bm & (1U << 1)) != 0 ? -command_angle : command_angle),
+        int16_t((reverse_bm & (1U << 2)) != 0 ? -command_angle : command_angle),
+        int16_t((reverse_bm & (1U << 3)) != 0 ? -command_angle : command_angle),
+    };
+    msg.ch0_pos_cmd = channel_angle[0];
+    msg.ch1_pos_cmd = channel_angle[1];
+    msg.ch2_pos_cmd = channel_angle[2];
+    msg.ch3_pos_cmd = channel_angle[3];
+    msg.ch0_lock = lock_value;
+    msg.ch1_lock = lock_value;
+    msg.ch2_lock = lock_value;
+    msg.ch3_lock = lock_value;
+    if (servoaux_tilt_out.broadcast(msg) <= 0) {
+        _fail_send_count++;
+        return;
+    }
+    if (_servoaux_lock_burst_counter > 0) {
+        _servoaux_lock_burst_counter--;
+    }
+    _servoaux_sent_angle = command_angle;
+    _servoaux_sent_angle_valid = true;
+#if HAL_LOGGING_ENABLED
+    AP::logger().WriteStreaming("SAXC", "TimeUS,A0,A1,A2,A3,Lock", "QhhhhB",
+                                AP_HAL::micros64(), channel_angle[0], channel_angle[1],
+                                channel_angle[2], channel_angle[3], lock_value);
+#endif
+    _servoaux_last_command_ms = now_ms;
+    if (_servoaux_first_command_ms == 0) {
+        _servoaux_first_command_ms = now_ms;
+    }
+}
+
+#endif // AP_DRONECAN_SERVOAUX_SUPPORT
+
 void AP_DroneCAN::SRV_send_esc(void)
 {
     uavcan_equipment_esc_RawCommand esc_msg;
@@ -945,21 +1255,28 @@ void AP_DroneCAN::SRV_push_servos()
         }
     }
 
-    uint32_t servo_armed_mask = _servo_bm & non_zero_channels;
+    const uint32_t configured_tilt_mask = uint32_t(_servoaux_tilt_bm.get());
+    const uint32_t servoaux_tilt_mask = option_is_set(Options::USE_SERVOAUX_TILT) ?
+        ((configured_tilt_mask != 0 ? configured_tilt_mask :
+          SRV_Channels::get_output_channel_mask(SRV_Channel::k_motor_tilt)) & non_zero_channels) : 0;
+    uint32_t servo_armed_mask = _servo_bm & non_zero_channels & ~servoaux_tilt_mask;
     uint32_t esc_armed_mask = _esc_bm & non_zero_channels;
     const bool safety_off = hal.util->safety_switch_state() != AP_HAL::Util::SAFETY_DISARMED;
+    uint32_t safety_mask = 0xFFFFFFFFU;
     if (!safety_off) {
         AP_BoardConfig *boardconfig = AP_BoardConfig::get_singleton();
         if (boardconfig != nullptr) {
-            const uint32_t safety_mask = boardconfig->get_safety_mask();
+            safety_mask = boardconfig->get_safety_mask();
             servo_armed_mask &= safety_mask;
             esc_armed_mask &= safety_mask;
         } else {
             servo_armed_mask = 0;
             esc_armed_mask = 0;
+            safety_mask = 0;
         }
     }
     _SRV_armed_mask = servo_armed_mask;
+    _SRV_servoaux_tilt_mask = safety_off ? servoaux_tilt_mask : (servoaux_tilt_mask & safety_mask);
     _ESC_armed_mask = esc_armed_mask;
 
     if (_ESC_armed_mask != 0) {
@@ -1413,36 +1730,201 @@ void AP_DroneCAN::handle_actuator_status(const CanardRxTransfer& transfer, const
 #endif
 
 #if AP_DRONECAN_HIMARK_SERVO_SUPPORT && AP_SERVO_TELEM_ENABLED
+namespace {
+
+struct HimarkServoInfoDecoded {
+    uint8_t servo_id;
+    uint16_t pwm_input;
+    int16_t pos_cmd;
+    int16_t pos_sensor;
+    uint16_t voltage;
+    uint16_t current;
+    uint16_t pcb_temp;
+    uint16_t motor_temp;
+    uint8_t error_status;
+};
+
+// The vendor PDF packs fields MSB-first, with each field's first byte group
+// being its least-significant byte. Decode the original payload directly.
+static uint32_t himark_decode_field(const uint8_t *payload, uint16_t &bit_offset, uint8_t width)
+{
+    uint32_t value = 0;
+    for (uint8_t group_offset = 0; group_offset < width; group_offset += 8) {
+        const uint8_t group_width = MIN(8U, uint32_t(width - group_offset));
+        uint8_t group = 0;
+        for (uint8_t bit = 0; bit < group_width; bit++) {
+            const uint16_t offset = bit_offset++;
+            group = (group << 1) | ((payload[offset / 8] >> (7 - (offset % 8))) & 1U);
+        }
+        value |= uint32_t(group) << group_offset;
+    }
+    return value;
+}
+
+static bool decode_himark_servoinfo(const CanardRxTransfer &transfer, HimarkServoInfoDecoded &out)
+{
+    if (transfer.payload_len != 12) {
+        return false;
+    }
+
+    uint8_t payload[12];
+    for (uint8_t i = 0; i < ARRAY_SIZE(payload); i++) {
+        if (canardDecodeScalar(&transfer, uint32_t(i) * 8, 8, false, &payload[i]) != 8) {
+            return false;
+        }
+    }
+
+    uint16_t bit_offset = 0;
+    out.servo_id = himark_decode_field(payload, bit_offset, 5);
+    out.pwm_input = himark_decode_field(payload, bit_offset, 12);
+    uint32_t raw = himark_decode_field(payload, bit_offset, 16);
+    out.pos_cmd = (raw & 0x8000U) ? int16_t(int32_t(raw) - 0x10000L) : int16_t(raw);
+    raw = himark_decode_field(payload, bit_offset, 16);
+    out.pos_sensor = (raw & 0x8000U) ? int16_t(int32_t(raw) - 0x10000L) : int16_t(raw);
+    out.voltage = himark_decode_field(payload, bit_offset, 12);
+    out.current = himark_decode_field(payload, bit_offset, 10);
+    out.pcb_temp = himark_decode_field(payload, bit_offset, 10);
+    out.motor_temp = himark_decode_field(payload, bit_offset, 10);
+    out.error_status = himark_decode_field(payload, bit_offset, 5);
+    return bit_offset == 96;
+}
+
+} // namespace
+
 /*
   handle himark ServoInfo message
  */
-void AP_DroneCAN::handle_himark_servoinfo(const CanardRxTransfer& transfer, const com_himark_servo_ServoInfo &msg)
+void AP_DroneCAN::handle_himark_servoinfo(const CanardRxTransfer& transfer, const com_himark_servo_ServoInfo &)
 {
-    AP_Servo_Telem *servo_telem = AP_Servo_Telem::get_singleton();
-    if (servo_telem == nullptr) {
+    // The vendor's 2019 feedback bit layout differs from generated DSDL fields.
+    // Decode the verified wire payload before forwarding it to ArduPilot telemetry.
+    HimarkServoInfoDecoded decoded {};
+    if (!decode_himark_servoinfo(transfer, decoded) || decoded.servo_id >= ARRAY_SIZE(_himark_last_mavlink_ms)) {
         return;
     }
 
-    const AP_Servo_Telem::TelemetryData telem_data {
-        .command_position = msg.pos_cmd * 0.01,
-        .measured_position = msg.pos_sensor * 0.01,
-        .voltage = msg.voltage * 0.01,
-        .current = msg.current * 0.01,
-        .motor_temperature_cdeg = int16_t(((msg.motor_temp * 0.2) - 40) * 100),
-        .pcb_temperature_cdeg = int16_t(((msg.pcb_temp * 0.2) - 40) * 100),
-        .status_flags = msg.error_status,
-        .present_types = AP_Servo_Telem::TelemetryData::Types::COMMANDED_POSITION |
-                         AP_Servo_Telem::TelemetryData::Types::MEASURED_POSITION |
-                         AP_Servo_Telem::TelemetryData::Types::VOLTAGE |
-                         AP_Servo_Telem::TelemetryData::Types::CURRENT |
-                         AP_Servo_Telem::TelemetryData::Types::MOTOR_TEMP |
-                         AP_Servo_Telem::TelemetryData::Types::PCB_TEMP |
-                         AP_Servo_Telem::TelemetryData::Types::STATUS
-    };
+    AP_Servo_Telem *servo_telem = AP_Servo_Telem::get_singleton();
+    if (servo_telem != nullptr) {
+        const AP_Servo_Telem::TelemetryData telem_data {
+            .command_position = decoded.pos_cmd * 0.01,
+            .measured_position = decoded.pos_sensor * 0.01,
+            .voltage = decoded.voltage * 0.01,
+            .current = decoded.current * 0.01,
+            .motor_temperature_cdeg = int16_t(((decoded.motor_temp * 0.2) - 40) * 100),
+            .pcb_temperature_cdeg = int16_t(((decoded.pcb_temp * 0.2) - 40) * 100),
+            .status_flags = decoded.error_status,
+            .present_types = AP_Servo_Telem::TelemetryData::Types::COMMANDED_POSITION |
+                             AP_Servo_Telem::TelemetryData::Types::MEASURED_POSITION |
+                             AP_Servo_Telem::TelemetryData::Types::VOLTAGE |
+                             AP_Servo_Telem::TelemetryData::Types::CURRENT |
+                             AP_Servo_Telem::TelemetryData::Types::MOTOR_TEMP |
+                             AP_Servo_Telem::TelemetryData::Types::PCB_TEMP |
+                             AP_Servo_Telem::TelemetryData::Types::STATUS
+        };
+        servo_telem->update_telem_data(decoded.servo_id, telem_data);
+    }
 
-    servo_telem->update_telem_data(msg.servo_id, telem_data);
+    const uint8_t servo_id = decoded.servo_id;
+    const uint32_t now_ms = AP_HAL::millis();
+    _himark_last_feedback_ms[servo_id] = now_ms;
+    if (now_ms - _himark_last_mavlink_ms[servo_id] >= 1000) {
+        _himark_last_mavlink_ms[servo_id] = now_ms;
+        char name[11];
+        hal.util->snprintf(name, sizeof(name), "Hk%02uPOS", servo_id);
+        gcs().send_named_float(name, decoded.pos_sensor * 0.01f);
+        hal.util->snprintf(name, sizeof(name), "Hk%02uCUR", servo_id);
+        gcs().send_named_float(name, decoded.current * 0.01f);
+        hal.util->snprintf(name, sizeof(name), "Hk%02uVLT", servo_id);
+        gcs().send_named_float(name, decoded.voltage * 0.01f);
+        hal.util->snprintf(name, sizeof(name), "Hk%02uMT", servo_id);
+        gcs().send_named_float(name, decoded.motor_temp * 0.2f - 40.0f);
+        hal.util->snprintf(name, sizeof(name), "Hk%02uPT", servo_id);
+        gcs().send_named_float(name, decoded.pcb_temp * 0.2f - 40.0f);
+    }
+    if (decoded.error_status != _himark_last_error[servo_id]) {
+        _himark_last_error[servo_id] = decoded.error_status;
+        gcs().send_text(decoded.error_status == 0 ? MAV_SEVERITY_INFO : MAV_SEVERITY_WARNING,
+                        "Himark servo %u error %u", servo_id, decoded.error_status);
+    }
 }
 #endif // AP_DRONECAN_HIMARK_SERVO_SUPPORT
+
+#if AP_DRONECAN_SERVOAUX_SUPPORT
+void AP_DroneCAN::handle_servoaux_tilt_feedback_trampoline(AP_DroneCAN *ap_dronecan, const CanardRxTransfer& transfer, const com_servoaux_TiltServoFeedback &msg)
+{
+    if (ap_dronecan != nullptr) {
+        ap_dronecan->handle_servoaux_tilt_feedback(transfer, msg);
+    }
+}
+
+void AP_DroneCAN::handle_servoaux_tilt_feedback(const CanardRxTransfer& transfer, const com_servoaux_TiltServoFeedback &msg)
+{
+    const float position_mm[4] = {
+        msg.ch0_pos * 0.01f, msg.ch1_pos * 0.01f,
+        msg.ch2_pos * 0.01f, msg.ch3_pos * 0.01f
+    };
+    const float current_a[4] = {
+        msg.ch0_current * 0.01f, msg.ch1_current * 0.01f,
+        msg.ch2_current * 0.01f, msg.ch3_current * 0.01f
+    };
+    const uint8_t status[4] = {msg.ch0_status, msg.ch1_status, msg.ch2_status, msg.ch3_status};
+    const uint8_t fault[4] = {msg.ch0_fault, msg.ch1_fault, msg.ch2_fault, msg.ch3_fault};
+    const float voltage = msg.supply_voltage * 0.2f;
+
+#if HAL_LOGGING_ENABLED
+    AP::logger().WriteStreaming(
+        "SAXF", "TimeUS,Node,Volt,P0,P1,P2,P3,C0,C1,C2,C3,S0,S1,S2,S3,F0,F1,F2,F3",
+        "QBBffffffffBBBBBBBB",
+        AP_HAL::micros64(), transfer.source_node_id, msg.supply_voltage,
+        position_mm[0], position_mm[1], position_mm[2], position_mm[3],
+        current_a[0], current_a[1], current_a[2], current_a[3],
+        status[0], status[1], status[2], status[3],
+        fault[0], fault[1], fault[2], fault[3]);
+#endif
+
+    const uint32_t now_ms = AP_HAL::millis();
+    // A controller that has stopped reporting may have rebooted and lost its
+    // brake state. Reissue the requested lock/unlock burst when it rejoins.
+    if (_servoaux_last_feedback_ms == 0 || now_ms - _servoaux_last_feedback_ms > 500) {
+        _servoaux_lock_state_known = false;
+        _servoaux_lock_burst_counter = 0;
+    }
+    _servoaux_last_feedback_ms = now_ms;
+    _servoaux_feedback_timeout_reported = false;
+    _servoaux_feedback_valid = true;
+    for (uint8_t i = 0; i < 4; i++) {
+        _servoaux_status[i] = status[i];
+        _servoaux_fault[i] = fault[i];
+    }
+    _servoaux_position[0] = msg.ch0_pos;
+    _servoaux_position[1] = msg.ch1_pos;
+    _servoaux_position[2] = msg.ch2_pos;
+    _servoaux_position[3] = msg.ch3_pos;
+    if (now_ms - _servoaux_last_mavlink_ms >= 500) {
+        _servoaux_last_mavlink_ms = now_ms;
+        gcs().send_named_float("TLTVLT", voltage);
+        for (uint8_t i = 0; i < 4; i++) {
+            char name[11];
+            hal.util->snprintf(name, sizeof(name), "TLT%02uPOS", i);
+            gcs().send_named_float(name, position_mm[i]);
+            hal.util->snprintf(name, sizeof(name), "TLT%02uCUR", i);
+            gcs().send_named_float(name, current_a[i]);
+            hal.util->snprintf(name, sizeof(name), "TLT%02uSTA", i);
+            gcs().send_named_float(name, status[i]);
+            hal.util->snprintf(name, sizeof(name), "TLT%02uLCK", i);
+            gcs().send_named_float(name, (status[i] & 0x08U) != 0 &&
+                                          (status[i] & 0x10U) == 0 && fault[i] == 0 ? 1.0f : 0.0f);
+            hal.util->snprintf(name, sizeof(name), "TLT%02uFLT", i);
+            gcs().send_named_float(name, fault[i]);
+            if (fault[i] != _servoaux_last_fault[i]) {
+                gcs().send_text(fault[i] == 0 ? MAV_SEVERITY_INFO : MAV_SEVERITY_WARNING,
+                                "ServoAUX ch%u fault %u", i, fault[i]);
+                _servoaux_last_fault[i] = fault[i];
+            }
+        }
+    }
+}
+#endif // AP_DRONECAN_SERVOAUX_SUPPORT
 
 #if AP_DRONECAN_VOLZ_FEEDBACK_ENABLED
 void AP_DroneCAN::handle_actuator_status_Volz(const CanardRxTransfer& transfer, const com_volz_servo_ActuatorStatus& msg)

@@ -1048,6 +1048,18 @@ private:
     void autotune_enable(bool enable);
     bool fly_inverted(void);
     uint8_t get_mode() const override { return (uint8_t)control_mode->mode_number(); }
+#if HAL_QUADPLANE_ENABLED
+    int8_t servoaux_tilt_flight_state() const override {
+        if (!quadplane.available() || !quadplane.tiltrotor.enabled() || quadplane.transition == nullptr) {
+            return -1;
+        }
+        if (quadplane.in_vtol_mode() || quadplane.in_assisted_flight() ||
+            quadplane.in_frwd_transition() || !quadplane.transition->complete()) {
+            return 0;
+        }
+        return quadplane.tiltrotor.fully_fwd() ? 1 : 2;
+    }
+#endif
     Mode *mode_from_mode_num(const enum Mode::Number num);
     bool current_mode_requires_mission() const override {
         return control_mode == &mode_auto;

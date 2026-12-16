@@ -123,6 +123,10 @@ public:
     virtual bool set_mode(const uint8_t new_mode, const ModeReason reason) = 0;
     virtual uint8_t get_mode() const = 0;
 
+    // ServoAUX tilt lock context: -1 unavailable, 0 VTOL/transition,
+    // 1 fixed-wing cruise, 2 other fixed-wing state.
+    virtual int8_t servoaux_tilt_flight_state() const { return -1; }
+
     ModeReason get_control_mode_reason() const {
         return control_mode_reason;
     }
