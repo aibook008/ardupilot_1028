@@ -41,6 +41,7 @@ public:
 
 private:
     Frame *frame;
+    bool df200_power_accounting = false;
 };
 
 } // namespace SITL

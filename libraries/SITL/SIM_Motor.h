@@ -45,9 +45,18 @@ public:
     uint64_t last_change_usec;
     float last_roll_value, last_pitch_value;
 
+    // Optional airframe-specific bench models. MOMENTUM remains the default.
+    // JT_1 data source/assumptions: SIM_JT1_MotorTable.h.
+    enum ThrustModel { MOMENTUM, TABLE_DF200_OUTER_60IN, TABLE_DF200_INNER_40IN, TABLE_JT1_FIXED, TABLE_JT1_TILT };
+    void set_thrust_model(enum ThrustModel m) { thrust_model = m; }
+    ThrustModel get_thrust_model(void) const { return thrust_model; }
+
+    // Last table-model RPM (0 when using MOMENTUM), for logging
+    float get_rpm(void) const { return last_rpm; }
+
     Motor(uint8_t _servo, float _angle, float _yaw_factor, uint8_t _display_order) :
         angle(_angle), // angle in degrees from front
-        yaw_factor(_yaw_factor), // positive is clockwise
+        yaw_factor(_yaw_factor), // positive is CCW prop; reaction torque is +Z (down, NED)
         servo(_servo), // what servo output drives this motor
         display_order(_display_order) // order for clockwise display
     {
@@ -67,7 +76,7 @@ public:
           int8_t _roll_servo, float _roll_min, float _roll_max,
           int8_t _pitch_servo, float _pitch_min, float _pitch_max) :
         angle(_angle), // angle in degrees from front
-        yaw_factor(_yaw_factor), // positive is clockwise
+        yaw_factor(_yaw_factor), // positive is CCW prop; reaction torque is +Z (down, NED)
         servo(_servo), // what servo output drives this motor
         display_order(_display_order), // order for clockwise display
         roll_servo(_roll_servo),
@@ -96,6 +105,27 @@ public:
                           float voltage,
                           bool use_drag);
 
+    // Optional breakdown for DF-200 force/moment logging.
+    // geom_torque = r × thrust; rotor_tq = reaction torque along thrust axis.
+    // mdrag_force = momentum-drag force removed from thrust when use_drag.
+    // vel_in/thrust_mag/mvel expose the per-motor calc_thrust inputs/outputs so
+    // the same-cmd-different-thrust question can be answered from data.
+    void calculate_forces(const struct sitl_input &input,
+                          uint8_t motor_offset,
+                          Vector3f &torque,
+                          Vector3f &thrust,
+                          const Vector3f &velocity_air_bf,
+                          const Vector3f &gyro,
+                          float air_density,
+                          float voltage,
+                          bool use_drag,
+                          Vector3f &geom_torque,
+                          Vector3f &rotor_tq,
+                          Vector3f &mdrag_force,
+                          float *vel_in = nullptr,
+                          float *thrust_mag = nullptr,
+                          Vector3f *mvel = nullptr);
+
     uint16_t update_servo(uint16_t demand, uint64_t time_usec, float &last_value) const;
 
     // get current
@@ -122,6 +152,10 @@ public:
     // calculate thrust of motor
     float calc_thrust(float command, float air_density, float velocity_in, float voltage_scale) const;
 
+    // table-model thrust (DF-200 only). voltage ignored: tables are
+    // calibrated at ~398 V. Thrust scaled by air_density/1.225.
+    float calc_thrust_table(float command, float air_density, float velocity_in) const;
+
 private:
     float mot_pwm_min;
     float mot_pwm_max;
@@ -140,6 +174,9 @@ private:
 
     float last_command;
     uint64_t last_calc_us;
+
+    ThrustModel thrust_model = MOMENTUM;
+    float last_rpm = 0;
 
     Vector3f position;
     Vector3f thrust_vector;

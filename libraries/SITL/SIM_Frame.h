@@ -70,6 +70,13 @@ public:
         return mass;
     }
 
+    // Effective inertia after loading the model and applying any defaults.
+    // Used by the DF200 QuadPlane dynamics path to convert torque to angular
+    // acceleration without depending on another SITL branch's API.
+    const Vector3f &get_inertia(void) const {
+        return model.moment_of_inertia;
+    }
+
     // set mass in kg
     void set_mass(float new_mass) {
         mass = new_mass;

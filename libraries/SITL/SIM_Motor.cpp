@@ -17,6 +17,9 @@
 */
 
 #include "SIM_Motor.h"
+#include "SIM_MotorTable.h"
+#include "SIM_JT1_MotorTable.h"
+#include "SIM_DF200_OuterBench.h"
 #include <AP_Motors/AP_Motors.h>
 
 using namespace SITL;
@@ -55,30 +58,16 @@ void Motor::calculate_forces(const struct sitl_input &input,
     last_calc_us = now_us;
     last_command = command;
 
-    // velocity of motor through air
-    Vector3f motor_vel = velocity_air_bf;
-
-    // add velocity of motor about center due to vehicle rotation
-    motor_vel += -(position % gyro);
-
-    // calculate velocity into prop, clipping at zero
-    float velocity_in = MAX(0, -motor_vel.projected(thrust_vector).z);
-
-    // get thrust for untilted motor
-    float motor_thrust = calc_thrust(command, air_density, velocity_in, voltage_scale);
-
-    // the yaw torque of the motor
-    const float yaw_scale = 0.05 * diagonal_size * motor_thrust;
-    Vector3f rotor_torque = thrust_vector * yaw_factor * command * yaw_scale * -1.0;
-
-    // thrust in bodyframe NED
-    thrust = thrust_vector * motor_thrust;
+    // Air-relative velocity at the rotor disk, including body rotation.
+    const Vector3f motor_vel = velocity_air_bf - position % gyro;
+    float motor_thrust;
+    float yaw_tq;
 
     // work out roll and pitch of motor relative to it pointing straight up
     float roll = 0, pitch = 0;
 
     uint64_t now = AP_HAL::micros64();
-    
+
     // possibly roll and/or pitch the motor
     if (roll_servo >= 0) {
         uint16_t servoval = update_servo(input.servos[roll_servo+motor_offset], now, last_roll_value);
@@ -98,13 +87,35 @@ void Motor::calculate_forces(const struct sitl_input &input,
     }
     last_change_usec = now;
 
-    // possibly rotate the thrust vector and the rotor torque
+    // Resolve the actual thrust axis before looking up rotor thrust/power.
+    // A positive pitch servo angle tilts the rotor axis forward in body X.
+    Vector3f motor_thrust_axis = thrust_vector;
     if (!is_zero(roll) || !is_zero(pitch)) {
         Matrix3f rotation;
         rotation.from_euler(radians(roll), radians(pitch), 0);
-        thrust = rotation * thrust;
-        rotor_torque = rotation * rotor_torque;
+        motor_thrust_axis = rotation * motor_thrust_axis;
     }
+    const float velocity_in = MAX(0.0f, motor_vel * motor_thrust_axis);
+    if (thrust_model == TABLE_JT1_FIXED || thrust_model == TABLE_JT1_TILT) {
+        const auto sample = JT1MotorTable::lookup(command, thrust_model == TABLE_JT1_TILT);
+        last_rpm = sample.rpm;
+        motor_thrust = sample.thrust * (air_density / 1.225f);
+        yaw_tq = yaw_factor * sample.torque;
+    } else if (thrust_model == MOMENTUM) {
+        motor_thrust = calc_thrust(command, air_density, velocity_in, voltage_scale);
+        last_rpm = 0;
+        yaw_tq = yaw_factor * command * (0.05 * diagonal_size * motor_thrust);
+    } else {
+        last_rpm = thrust_model == TABLE_DF200_OUTER_60IN ?
+            DF200MotorTable::outer_bench_lookup(command).rpm : command * DF200MotorTable::PROP40_MAX_RPM;
+        motor_thrust = calc_thrust_table(command, air_density, velocity_in);
+        yaw_tq = thrust_model == TABLE_DF200_OUTER_60IN ?
+            DF200MotorTable::prop60_torque(last_rpm, yaw_factor) :
+            DF200MotorTable::prop40_torque(last_rpm, velocity_in, yaw_factor);
+    }
+
+    thrust = motor_thrust_axis * motor_thrust;
+    Vector3f rotor_torque = motor_thrust_axis * yaw_tq * -1.0f;
 
     if (use_drag) {
         // calculate momentum drag per motor
@@ -125,7 +136,143 @@ void Motor::calculate_forces(const struct sitl_input &input,
     torque = (position % thrust) + rotor_torque;
 
     // calculate current
-    float power = power_factor * fabsf(motor_thrust);
+    float power;
+    if (thrust_model == TABLE_JT1_FIXED || thrust_model == TABLE_JT1_TILT) {
+        power = JT1MotorTable::lookup(command, thrust_model == TABLE_JT1_TILT).power;
+    } else if (thrust_model == TABLE_DF200_OUTER_60IN) {
+        power = DF200MotorTable::outer_bench_lookup(command).power_W;
+    } else if (thrust_model == TABLE_DF200_INNER_40IN) {
+        power = DF200MotorTable::prop40_power(last_rpm, velocity_in);
+    } else {
+        power = power_factor * fabsf(motor_thrust);
+    }
+    current = power / MAX(voltage, 0.1);
+}
+
+/*
+  overload that also returns torque/force term breakdown for logging
+ */
+void Motor::calculate_forces(const struct sitl_input &input,
+                             uint8_t motor_offset,
+                             Vector3f &torque,
+                             Vector3f &thrust,
+                             const Vector3f &velocity_air_bf,
+                             const Vector3f &gyro,
+                             float air_density,
+                             float voltage,
+                             bool use_drag,
+                             Vector3f &geom_torque,
+                             Vector3f &rotor_tq,
+                             Vector3f &mdrag_force,
+                             float *vel_in,
+                             float *thrust_mag,
+                             Vector3f *mvel)
+{
+    const float pwm = input.servos[motor_offset+servo];
+    float command = pwm_to_command(pwm);
+    float voltage_scale = voltage / voltage_max;
+
+    geom_torque.zero();
+    rotor_tq.zero();
+    mdrag_force.zero();
+    if (vel_in) *vel_in = 0;
+    if (thrust_mag) *thrust_mag = 0;
+    if (mvel) mvel->zero();
+
+    if (voltage_scale < 0.1) {
+        torque.zero();
+        thrust.zero();
+        current = 0;
+        return;
+    }
+
+    uint64_t now_us = AP_HAL::micros64();
+    if (last_calc_us != 0 && slew_max > 0) {
+        float dt = (now_us - last_calc_us)*1.0e-6;
+        float slew_max_change = slew_max * dt;
+        command = constrain_float(command, last_command-slew_max_change, last_command+slew_max_change);
+    }
+    last_calc_us = now_us;
+    last_command = command;
+
+    Vector3f motor_vel = velocity_air_bf - position % gyro;
+    if (mvel) *mvel = motor_vel;
+
+    float motor_thrust;
+    float yaw_tq;
+    float velocity_in = 0;
+    Vector3f motor_thrust_axis = thrust_vector;
+    float roll = 0, pitch = 0;
+    uint64_t now = AP_HAL::micros64();
+    if (roll_servo >= 0) {
+        uint16_t servoval = update_servo(input.servos[roll_servo+motor_offset], now, last_roll_value);
+        roll = constrain_float(roll_min + (servoval-1000)*0.001*(roll_max-roll_min), MIN(roll_min, roll_max), MAX(roll_min, roll_max));
+    }
+    if (pitch_servo >= 0) {
+        uint16_t servoval = update_servo(input.servos[pitch_servo+motor_offset], now, last_pitch_value);
+        pitch = constrain_float(pitch_min + (servoval-1000)*0.001*(pitch_max-pitch_min), MIN(pitch_min, pitch_max), MAX(pitch_min, pitch_max));
+    }
+    last_change_usec = now;
+    if (!is_zero(roll) || !is_zero(pitch)) {
+        Matrix3f rotation;
+        rotation.from_euler(radians(roll), radians(pitch), 0);
+        motor_thrust_axis = rotation * motor_thrust_axis;
+    }
+    velocity_in = MAX(0.0f, motor_vel * motor_thrust_axis);
+    if (vel_in) *vel_in = velocity_in;
+    if (thrust_model == TABLE_JT1_FIXED || thrust_model == TABLE_JT1_TILT) {
+        const auto sample = JT1MotorTable::lookup(command, thrust_model == TABLE_JT1_TILT);
+        last_rpm = sample.rpm;
+        motor_thrust = sample.thrust * (air_density / 1.225f);
+    } else if (thrust_model == MOMENTUM) {
+        motor_thrust = calc_thrust(command, air_density, velocity_in, voltage_scale);
+        last_rpm = 0;
+    } else {
+        last_rpm = thrust_model == TABLE_DF200_OUTER_60IN ?
+            DF200MotorTable::outer_bench_lookup(command).rpm : command * DF200MotorTable::PROP40_MAX_RPM;
+        motor_thrust = calc_thrust_table(command, air_density, velocity_in);
+    }
+    if (thrust_mag) *thrust_mag = motor_thrust;
+
+    // same DF-200 measured reaction torque as the primary path above
+    if (thrust_model == TABLE_JT1_FIXED || thrust_model == TABLE_JT1_TILT) {
+        yaw_tq = yaw_factor * JT1MotorTable::lookup(command, thrust_model == TABLE_JT1_TILT).torque;
+    } else if (thrust_model == TABLE_DF200_OUTER_60IN) {
+        yaw_tq = DF200MotorTable::prop60_torque(last_rpm, yaw_factor);
+    } else if (thrust_model == TABLE_DF200_INNER_40IN) {
+        yaw_tq = DF200MotorTable::prop40_torque(last_rpm, velocity_in, yaw_factor);
+    } else {
+        const float yaw_scale = 0.05 * diagonal_size * motor_thrust;
+        yaw_tq = yaw_factor * command * yaw_scale;
+    }
+    Vector3f rotor_torque = motor_thrust_axis * yaw_tq * -1.0f;
+    thrust = motor_thrust_axis * motor_thrust;
+
+    if (use_drag) {
+        const float momentum_drag_factor = momentum_drag_coefficient * sqrtf(air_density * true_prop_area);
+        Vector3f momentum_drag;
+        momentum_drag.x = momentum_drag_factor * motor_vel.x * (sqrtf(fabsf(thrust.y)) + sqrtf(fabsf(thrust.z)));
+        momentum_drag.y = momentum_drag_factor * motor_vel.y * (sqrtf(fabsf(thrust.x)) + sqrtf(fabsf(thrust.z)));
+        momentum_drag.z = momentum_drag_factor * motor_vel.z * (sqrtf(fabsf(thrust.x)) + sqrtf(fabsf(thrust.y)) + sqrtf(fabsf(thrust.z)));
+        mdrag_force = momentum_drag;
+        thrust -= momentum_drag;
+    }
+
+    geom_torque = position % thrust;
+    rotor_tq = rotor_torque;
+    torque = geom_torque + rotor_torque;
+
+    // calculate current
+    float power;
+    if (thrust_model == TABLE_JT1_FIXED || thrust_model == TABLE_JT1_TILT) {
+        power = JT1MotorTable::lookup(command, thrust_model == TABLE_JT1_TILT).power;
+    } else if (thrust_model == TABLE_DF200_OUTER_60IN) {
+        power = DF200MotorTable::outer_bench_lookup(command).power_W;
+    } else if (thrust_model == TABLE_DF200_INNER_40IN) {
+        power = DF200MotorTable::prop40_power(last_rpm, velocity_in);
+    } else {
+        power = power_factor * fabsf(motor_thrust);
+    }
     current = power / MAX(voltage, 0.1);
 }
 
@@ -203,6 +350,12 @@ void Motor::setup_params(uint16_t _pwm_min, uint16_t _pwm_max, float _spin_min, 
 */
 float Motor::pwm_to_command(float pwm) const
 {
+    if (thrust_model == TABLE_DF200_OUTER_60IN ||
+        thrust_model == TABLE_JT1_FIXED || thrust_model == TABLE_JT1_TILT) {
+        // Bench throttle is the full PWM range. SPIN_MIN is a controller
+        // operating limit, not the physical zero-thrust PWM.
+        return constrain_float((pwm-mot_pwm_min)/(mot_pwm_max-mot_pwm_min), 0, 1);
+    }
     const float pwm_thrust_max = mot_pwm_min + mot_spin_max * (mot_pwm_max - mot_pwm_min);
     const float pwm_thrust_min = mot_pwm_min + mot_spin_min * (mot_pwm_max - mot_pwm_min);
     const float pwm_thrust_range = pwm_thrust_max - pwm_thrust_min;
@@ -224,4 +377,21 @@ float Motor::calc_thrust(float command, float air_density, float velocity_in, fl
     }
 #endif
     return ret;
+}
+
+/*
+  DF-200 table-model thrust. Outer uses bench command; inner uses RPM. Thrust >=0,
+  scaled by air_density / 1.225. Voltage ignored (tables at ~398 V).
+  Caller must have already written last_rpm.
+*/
+float Motor::calc_thrust_table(float command, float air_density, float velocity_in) const
+{
+    float thrust;
+    if (thrust_model == TABLE_DF200_OUTER_60IN) {
+        thrust = DF200MotorTable::outer_bench_lookup(command).thrust_N;
+    } else {
+        thrust = DF200MotorTable::prop40_thrust(last_rpm, velocity_in);
+    }
+
+    return MAX(0.0f, thrust) * (air_density / 1.225f);
 }

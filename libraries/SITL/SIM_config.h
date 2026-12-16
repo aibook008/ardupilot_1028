@@ -142,6 +142,13 @@
 #define AP_SIM_GPS_ENABLED AP_SIM_ENABLED
 #endif
 
+// Compatibility with the DF200 SITL changes.  The base branch still uses
+// AP_SIM_GPS_ENABLED throughout the GPS implementation, while the migrated
+// SITL.h uses the newer HAL_SIM_GPS_ENABLED spelling.
+#ifndef HAL_SIM_GPS_ENABLED
+#define HAL_SIM_GPS_ENABLED AP_SIM_GPS_ENABLED
+#endif
+
 #ifndef AP_SIM_GPS_BACKEND_DEFAULT_ENABLED
 #define AP_SIM_GPS_BACKEND_DEFAULT_ENABLED AP_SIM_ENABLED
 #endif
